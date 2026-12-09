@@ -53,7 +53,7 @@ function editSplits(){
 }
 function sessionDate(s){const d=new Date(s);return Number.isFinite(d.getTime())?d.toLocaleDateString('zh-CN',{year:'numeric',month:'short',day:'numeric'}):'未知日期';}
 function fullDate(s){const d=new Date(s+'T12:00:00');return Number.isFinite(d.getTime())?d.toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric'}):'—';}
-const APP_VERSION='3.4.0';
+const APP_VERSION='3.5.0';
 const LAUNCHER_ICON='./icons/mint32/touch-180.png';
 const icon=k=>`<svg class="ico" aria-hidden="true"><use href="#i-${k}"/></svg>`;
 const action=(a,key,label,d={},cls='')=>btn(a,icon(key)+label,d,cls);
@@ -77,7 +77,7 @@ function setAppearance(mode,persist=true){
   appearance=['auto','light','dark'].includes(mode)?mode:'auto';
   const dark=appearance==='dark'||(appearance==='auto'&&appearanceMedia.matches);
   document.documentElement.dataset.theme=dark?'dark':'light';
-  $('docTheme').content=getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()||'#f8faf6';
+  $('docTheme').content=getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()||'#f9faf7';
   if(persist)try{localStorage.setItem('fitness-ui-theme',appearance)}catch(_){toast('外观仅在本次使用时生效');}
 }
 try{setAppearance(localStorage.getItem('fitness-ui-theme'),false);}catch(_){setAppearance('auto',false);}
@@ -90,12 +90,13 @@ function nutritionCard(home){
   const t=state.dietType,g=C.calcGoals(state)?.[t],over=g&&g.protein*4+C.FAT_KCAL>g.calories;
   return `<section class="card nutrition">
     ${sectionHead('营养目标',dietSwitch())}
-    ${g?`<div class="daily-energy">${icon('cal')}<strong>${n(g.calories)}</strong><span>kcal / 天</span>${home?textLink('go','查看食谱',{route:'diet'}):textLink('profile','调整参数')}</div>`:''}
+    ${g?`<div class="daily-energy"><strong>${n(g.calories)}</strong><span>kcal / 天</span>${home?'':textLink('profile','调整参数')}</div>`:''}
     ${renderMacros(g)}
-    <p class="fat-allocation">${fatAllocationText(t)}</p>
+    <p class="fat-allocation">早午晚每餐脂肪 ${C.MEAL_FAT.breakfast} g${t==='train'?`<span>练前餐脂肪 ${C.MEAL_FAT.preworkout} g</span>`:''}</p>
     ${g?'':`<div class="setup-line"><span>填写身体参数后，可查看热量、碳水和蛋白质目标。</span>${btn('profile','填写参数',{},'small primary')}</div>`}
     ${over?warning('蛋白质与脂肪已超过目标热量。碳水暂按 0 g 显示，请核对参数。'):''}
-    ${home?'':`<div class="nutrition-actions">${action('edit-splits','tune',mealCountText(t)+'分配',{},'small')}${btn('formula','计算方式',{},'small ghost')}</div>${splitSums(t).every(x=>Math.abs(x-100)<.001)?'':splitStatus(t)}`}
+    <div class="nutrition-actions">${home?textLink('go','查看食谱',{route:'diet'}):`${action('edit-splits','tune',mealCountText(t)+'分配',{},'small')}${btn('formula','计算方式',{},'small ghost')}`}</div>
+    ${!home&&!splitSums(t).every(x=>Math.abs(x-100)<.001)?splitStatus(t):''}
   </section>`;
 }
 function homeGoal(){
@@ -108,7 +109,13 @@ function homeGoal(){
 }
 function fatReminder(){
  const checked=todayData().nuts;
- return `<details class="nuts-notice"><summary>脂肪补充提醒<span>${checked?'今日已补充':'按需补充'}</span></summary><p>${C.FAT_REMINDER}</p><label class="inline-check"><input type="checkbox" data-nuts ${checked?'checked':''}>今天已按提醒补充</label><small>${C.FAT_REMINDER_NOTE}</small></details>`;
+ return `<details class="nuts-notice">
+   <summary>脂肪补充提醒<span>${checked?'今日已补充':'按需补充'}</span></summary>
+   <p>${C.FAT_REMINDER_CONDITION}，当天可选一项。</p>
+   <ul class="fat-options">${C.FAT_REMINDER_OPTIONS.map(option=>`<li>${option}</li>`).join('')}</ul>
+   <small>${C.FAT_REMINDER_NOTE}</small>
+   <label class="inline-check"><input type="checkbox" data-nuts ${checked?'checked':''}>今天已按提醒补充</label>
+ </details>`;
 }
 function homeTraining(){
  const p=currentPlan(),assigned=p.days.find(d=>d.id===p.week[C.dayKey()]),active=state.strength.active;
@@ -143,7 +150,8 @@ function homeMeals(){
  return `<section class="card home-meals">${sectionHead('今日食谱',textLink('go',dayName(state.dietType)+'食谱',{route:'diet'}))}
   ${C.mealsFor(state.dietType).map(m=>{
    const labels=['carbs','protein'].map(k=>currentChoice(m,k)).filter(Boolean).flatMap(o=>o.components.map(c=>C.food(state,c.foodId)?.name||'缺失食物'));
-   return `<button class="meal-summary" data-action="open-meal" data-meal="${m}"><strong>${C.MEAL_NAMES[m]}</strong><span>${esc(labels.join(' + ')||'待安排')}</span>${icon('right')}</button>`;
+   const preview=labels.slice(0,2).join(' + '),remaining=labels.length-2;
+   return `<button class="meal-summary" data-action="open-meal" data-meal="${m}"><strong>${C.MEAL_NAMES[m]}</strong><span>${esc(preview||'待安排')}${remaining>0?` 等 ${labels.length} 项`:''}</span>${icon('right')}</button>`;
   }).join('')}${fatReminder()}</section>`;
 }
 function renderToday(){
@@ -176,10 +184,10 @@ function renderTraining(){
  <div class="training-actions">${d.exercises.length?(active?action('go','play','继续训练',{route:'session'},'primary'):action('start','play','开始训练',{id:d.id},'primary')):action('edit-exercise','plus','添加动作',{},'primary')}${action('edit-day','edit','编辑计划',{},'ghost training-edit')}</div>
  ${d.notes?`<p class="training-note">${esc(d.notes)}</p>`:''}</section>
  <div class="section-title"><h2>训练动作</h2>${d.exercises.length?action('edit-exercise','plus','添加动作',{},'small'):''}</div>
- ${d.exercises.length?d.exercises.map((e,i)=>`<article class="card exercise-card">
+ ${d.exercises.length?`<div class="card exercise-list">${d.exercises.map((e,i)=>`<article class="exercise-card">
  <div class="exercise-head"><span class="exercise-index">${String(i+1).padStart(2,'0')}</span><div><h3>${esc(e.name||'未命名动作')}</h3><p>${e.sets} 组 × ${esc(e.reps||'待填')} 次 · ${e.unit==='自重'?'自重':esc(e.weight||'待填')+' '+e.unit}</p></div>${btn('edit-exercise','编辑',{id:e.id},'small ghost')}</div>
  ${e.notes?`<p class="exercise-notes">${esc(e.notes)}</p>`:''}
- <div class="exercise-tools"><span>${icon('time')}休息 ${e.rest} 秒</span>${d.exercises.length>1?[-1,1].map(dir=>`<button type="button" data-action="move-exercise" data-id="${esc(e.id)}" data-dir="${dir}" class="small" aria-label="${dir<0?'上移':'下移'}${esc(e.name)}" ${i+dir<0||i+dir>=d.exercises.length?'disabled':''}>${dir<0?'↑ 上移':'↓ 下移'}</button>`).join(''):''}</div></article>`).join(''):
+ <div class="exercise-tools"><span>${icon('time')}休息 ${e.rest} 秒</span>${d.exercises.length>1?[-1,1].map(dir=>`<button type="button" data-action="move-exercise" data-id="${esc(e.id)}" data-dir="${dir}" class="small" aria-label="${dir<0?'上移':'下移'}${esc(e.name)}" ${i+dir<0||i+dir>=d.exercises.length?'disabled':''}>${dir<0?'↑ 上移':'↓ 下移'}</button>`).join(''):''}</div></article>`).join('')}</div>`:
  `<div class="card blank-line">${icon('training')}<div><h3>还没有动作</h3><p>点上方「添加动作」，设置组数、次数、重量和休息时长。</p></div></div>`}</div>
  <div>${trainingWeek(p)}<p class="footnote">可为同一练安排多天。开始训练后，每组记录会单独保存。</p></div></div>`;
 }
@@ -187,16 +195,26 @@ function renderTraining(){
 function renderDiet(){
  const t=state.dietType,meals=C.mealsFor(t);
  if(!meals.includes(selectedMeal))selectedMeal=meals[0];
- return heading('我的食谱','选择训练日或休息日，首页会同步显示。',action('open-foods','book','食品库',{},'small'))+
+ return heading('我的食谱','',action('open-foods','book','食品库',{},'small'))+
  `${nutritionCard(false)}
- <div class="section-title"><h2>${mealCountText(t)}安排</h2>${btn('show-meals',showAllMeals?'按餐查看':'展开'+mealCountText(t),{},'text-link')}</div>
+ <section class="meal-section" aria-labelledby="mealSectionTitle">
+ <div class="section-title"><h2 id="mealSectionTitle">${mealCountText(t)}安排</h2>${btn('show-meals',showAllMeals?'按餐查看':'展开'+mealCountText(t),{},'text-link')}</div>
  ${showAllMeals?'':`<div class="segment meal-tabs" aria-label="选择餐次">${meals.map(m=>btn('meal-tab',C.MEAL_NAMES[m],{meal:m},selectedMeal===m?'active':'')).join('')}</div>`}
  <div class="recipe-grid ${showAllMeals?'all-meals':''}">${(showAllMeals?meals:[selectedMeal]).map(mealCard).join('')}</div>
- <section class="card meal-actions">${sectionHead('食谱工具')}
-   <div class="actions">${action('export-image','backup','导出食谱图',{kind:'diet'},'small primary')}${btn('copy-diet','复制到'+(t==='train'?'休息日':'训练日'),{},'small')}</div>
-   ${fatReminder()}
-   <details class="explain"><summary>怎样看配餐结果</summary><p>每餐可在碳水组和蛋白质组各选一套。一个方案里的食物一起吃，各备选方案互相替换。首个方案默认选用，也可以单独为今天选择。</p><p>食物重量按所在组的目标折算并向下取整。${t==='train'?'练前餐的脂肪目标为 0 g，参考食品的脂肪数据可能缺项，请核对标签。':''}</p><p>「已知部分」只统计这套组合中的食物。额外补充的食物和烹调油需要自行计入。选好食谱不代表已经进食。</p></details>
- </section>`;
+ </section>
+ <div class="diet-support">
+   <section class="card diet-notes" aria-label="饮食提醒">
+     ${fatReminder()}
+     <details class="explain"><summary>怎样看配餐结果</summary><ul>
+       <li>每餐从碳水组和蛋白质组各选一套。同一套里的食物一起吃。</li>
+       <li>默认选用首套方案，也可以为今天另选一套。</li>
+       <li>重量按目标折算并向下取整。「已知部分」只统计这套食物，烹调油和额外吃的食物另计。</li>
+     </ul></details>
+   </section>
+   <section class="card meal-actions">${sectionHead('食谱工具')}
+     <div class="actions">${action('export-image','backup','导出食谱图',{kind:'diet'},'small')}${btn('copy-diet','复制到'+(t==='train'?'休息日':'训练日'),{},'small')}</div>
+   </section>
+ </div>`;
 }
 function formulaBody(){
  const d=C.calcDetails(state);
@@ -228,7 +246,6 @@ function renderSettings(){
  ${sectionHead('应用与更新',`<span class="tag">Fitness ${APP_VERSION}</span>`)}
  <p class="status-line">${icon('phone')}<span id="offlineStatus" role="status">${offlineLabel()}</span></p>
  <div class="actions">${action('check-update','refresh','检查应用更新',{},'small primary')}${btn('install-help','安装与图标',{},'small')}</div>
- <div class="launcher-preview"><img src="${LAUNCHER_ICON}" width="44" height="44" alt="薄荷绿 Fitness 图标"><div><strong>新版主屏幕图标</strong><small>手机图标仍是旧配色，可查看上方说明。</small></div></div>
  <div class="theme-controls"><span>${icon('moon')}外观</span><div class="segment mini" aria-label="切换外观">${[['auto','自动'],['light','浅色'],['dark','深色']].map(([k,l])=>btn('theme',l,{mode:k},appearance===k?'active':'')).join('')}</div></div>
  </section>
  <section class="card settings-card">
@@ -247,6 +264,7 @@ function renderSettings(){
 }
 function installHelp(){
  dialog('安装与刷新图标', `<div class="formula-body install-guide">
+ <div class="launcher-preview"><img src="${LAUNCHER_ICON}" width="44" height="44" alt="薄荷绿 Fitness 图标"><strong>安装图标预览</strong></div>
  <h3>先让网页更新</h3>
  <p>将新版文件发布到原站点。联网从旧图标打开，点「设置 → 检查应用更新」，然后选择「保存并更新」，确认版本显示 Fitness ${APP_VERSION}。换到 GitHub Pages 新网址时，先从旧图标导出 JSON，再在新安装的应用内导入。</p>
  <h3>如果主屏幕还在显示旧图标</h3>
@@ -292,13 +310,13 @@ function mealCard(m){
   const t=state.dietType,target=C.mealTarget(state,t,m);
   return `<section class="card meal-card" id="meal-${m}">${sectionHead(C.MEAL_NAMES[m],`<span class="tag accent">${target?target.calories+' kcal':'脂肪目标 '+C.MEAL_FAT[m]+' g'}</span>`)}
   ${target?`<div class="meal-target">${[['carbs','碳水'],['protein','蛋白质'],['fat','脂肪']].map(([key,label])=>`<span class="${key}">${icon(key)}${label} <b>${target[key]} g</b></span>`).join('')}</div>`:''}
-  ${m==='preworkout'?`<p class="preworkout-note">${icon('info')}<span>这餐的脂肪目标为 0 g。挑选食物时请核对标签上的脂肪含量。</span></p>`:''}
+  ${m==='preworkout'?`<p class="preworkout-note">${icon('info')}<span>脂肪按食品标签核对。${target?'':'练前餐的脂肪目标为 0 g。'}</span></p>`:''}
   ${['carbs','protein'].map(k=>{
     const ops=state.recipes[t][m][k],chosen=currentChoice(m,k);
-    return `<div class="macro-heading">${k==='carbs'?'碳水组合':'蛋白质组合'} ${ops.length>1?' · 选择一套':''}</div>${ops.length>1?'<p class="sort-hint">拖动 ⠿ 调整顺序，也可用 ↑ ↓</p>':''}<div class="option-list" data-type="${t}" data-meal="${m}" data-macro="${k}">${ops.map((o,i)=>{
+    return `<section class="meal-group"><div class="row spread meal-group-head"><h3>${k==='carbs'?'碳水组合':'蛋白质组合'}</h3>${btn('edit-option',ops.length?'新增备选':'添加组合',{meal:m,macro:k},'small ghost')}</div>${ops.length>1?'<p class="sort-hint">拖动 ⠿ 或用 ↑ ↓ 排序</p>':''}<div class="option-list" data-type="${t}" data-meal="${m}" data-macro="${k}">${ops.map((o,i)=>{
       const r=C.optionResult(state,o,k,target?.[k]||0),label=o.name||'方案 '+(i+1);
       return `<div class="option ${chosen?.id===o.id?'selected':''}" data-option-id="${esc(o.id)}"><div class="option-header"><div class="option-title">${ops.length>1?`<button type="button" class="drag-handle" data-drag-handle aria-label="拖动排序：${esc(label)}" title="拖动调整顺序">⠿</button>`:''}<span>${esc(label)}${chosen?.id===o.id?'<small class="chosen-label">今日选用</small>':''}</span></div>${btn('edit-option','编辑',{meal:m,macro:k,id:o.id},'small ghost')}</div>${r.items.map(x=>`<div class="food-quantity"><span>${esc(x.name)}${x.estimated?' <span class="tag">估算</span>':''}</span><strong>${target&&!x.missing?n(x.quantity)+x.unit:'—'}</strong></div>`).join('')}${target&&r.fixedExceeded?'<p class="split-alert">固定份数已超过本组目标，请核对。</p>':''}${r.items.some(x=>x.missing||x.invalid)?'<p class="split-alert">有食物缺失或不含目标营养素，请编辑修复。</p>':''}${preworkoutFatOverTarget(m,r)?'<p class="split-alert">此组合含脂肪，超过练前餐脂肪目标。</p>':''}${target?`<p class="muted smalltext" style="margin:8px 0 0">已知部分 · 碳 ${n(r.totals.carbs)} g / 蛋 ${n(r.totals.protein)} g / 脂 ${n(r.totals.fat)} g</p>`:''}${ops.length>1?`<div class="option-controls"><div class="sort-buttons"><button type="button" data-action="move-option" data-meal="${m}" data-macro="${k}" data-id="${esc(o.id)}" data-dir="-1" ${i===0?'disabled':''} aria-label="上移${esc(label)}">↑</button><button type="button" data-action="move-option" data-meal="${m}" data-macro="${k}" data-id="${esc(o.id)}" data-dir="1" ${i===ops.length-1?'disabled':''} aria-label="下移${esc(label)}">↓</button></div>${chosen?.id!==o.id?btn('choose-option','选作今天',{meal:m,macro:k,id:o.id},'small'):'<span class="muted smalltext">已选用</span>'}</div>`:''}</div>`;
-    }).join('')}</div><div class="actions">${btn('edit-option','＋ '+(ops.length?'新增备选':'添加组合'),{meal:m,macro:k},'small ghost')}</div>`;
+    }).join('')}</div></section>`;
   }).join('')}</section>`;
 }
 function foodNutrition(f){return f.referenceEstimate?`${f.referenceMacro==='carbs'?'碳水':'蛋白质'} ${esc(f.referenceValue||n(f[f.referenceMacro])+'g')} · 参考估算`:`每${f.measure==='perItem'?'1'+esc(f.referenceUnit):'100g'} · 碳 ${n(f.carbs)}g / 蛋 ${n(f.protein)}g / 脂 ${n(f.fat)}g`;}
@@ -549,7 +567,7 @@ document.addEventListener('keydown',event=>{
 });
 let exportBlob=null,exportName='';
 function exportSections(kind){if(kind==='schedule')return C.DAYS.map((d,i)=>({title:C.DAY_NAMES[i],lines:state.schedule.days[d].length?C.sortedEvents(state.schedule.days[d]).map(r=>`${r.start}–${r.end<r.start?'次日 ':''}${r.end}  ${r.title}${r.notes?' · '+r.notes:''}`):['尚未安排']}));const t=state.dietType;return C.mealsFor(t).map(m=>{const target=C.mealTarget(state,t,m),lines=[target?`目标 · 碳水 ${target.carbs} g / 蛋白质 ${target.protein} g / 脂肪 ${target.fat} g`:`脂肪目标 ${C.MEAL_FAT[m]} g · 其余待设置`];for(const k of ['carbs','protein']){const o=currentChoice(m,k,t);lines.push(k==='carbs'?'碳水 · 今日选用':'蛋白质 · 今日选用');if(!o)lines.push('尚未安排');else{const result=C.optionResult(state,o,k,target?.[k]||0);for(const x of result.items)lines.push(`${x.name}  ${target&&!x.missing?n(x.quantity)+x.unit:'—'}${x.estimated?'（参考估算）':''}`);if(preworkoutFatOverTarget(m,result))lines.push('此组合含脂肪，超过练前餐脂肪目标。');}}return {title:C.MEAL_NAMES[m],lines};});}
-async function exportImage(kind){const sections=exportSections(kind),width=1440,colWidth=648,pad=54,gap=36,ctx=document.createElement('canvas').getContext('2d');ctx.font='30px -apple-system, BlinkMacSystemFont, sans-serif';const wrap=(s,w,font=30)=>{ctx.font=`${font}px -apple-system, BlinkMacSystemFont, sans-serif`;const lines=[];for(const para of String(s).split('\n')){let line='';for(const ch of para){if(ctx.measureText(line+ch).width>w&&line){lines.push(line);line=ch;}else line+=ch;}lines.push(line);}return lines;};const blocks=sections.map(s=>({...s,wrapped:s.lines.flatMap(l=>wrap(l,colWidth-56)),height:0}));blocks.forEach(b=>b.height=95+b.wrapped.length*44);const rows=[];for(let i=0;i<blocks.length;i+=2)rows.push(Math.max(blocks[i].height,blocks[i+1]?.height||0));const note=kind==='diet'?fatAllocationText(state.dietType)+'\n'+C.FAT_REMINDER+' '+C.FAT_REMINDER_NOTE:state.schedule.notes||'七天独立安排 · 具体时间按实际调整';const noteLines=wrap(note,width-pad*2-44,27),height=244+rows.reduce((a,b)=>a+b+gap,0)+noteLines.length*40+110;if(height>10000)return toast('内容过多，图片会太大。请减少备注或使用应用查看。');const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const c=canvas.getContext('2d');c.fillStyle='#edf7eb';c.fillRect(0,0,width,height);c.fillStyle='#356b53';c.fillRect(0,0,width,188);c.fillStyle='#ffe7bc';c.font='24px sans-serif';const g=C.calcGoals(state)?.[state.dietType];c.fillText(kind==='diet'?'Fitness   /   '+(g?`${g.calories} kcal   ·   碳水 ${g.carbs} g   ·   蛋白质 ${g.protein} g   ·   `:'')+`脂肪 ${C.DAILY_FAT} g / 天`:'Fitness   /   我的健身计划',pad,54);c.fillStyle='white';c.font='bold 50px sans-serif';c.fillText(kind==='schedule'?'一周作息表':(state.dietType==='train'?'训练日':'休息日')+'食谱',pad,122);c.font='24px sans-serif';c.fillText(C.dateKey(),width-210,122);let y=224;for(let i=0;i<blocks.length;i+=2){const h=rows[i/2];for(let j=0;j<2;j++){const b=blocks[i+j];if(!b)continue;const x=pad+j*(colWidth+gap);c.fillStyle='white';c.fillRect(x,y,colWidth,h);c.fillStyle='#356b53';c.font='bold 34px sans-serif';c.fillText(b.title,x+28,y+51);c.font='30px sans-serif';c.fillStyle='#324e40';b.wrapped.forEach((l,k)=>c.fillText(l,x+28,y+100+k*44));}y+=h+gap;}c.fillStyle='#324e40';c.font='27px sans-serif';noteLines.forEach((l,i)=>c.fillText(l,pad,y+32+i*40));const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('图片生成失败');exportBlob=blob;exportName=`Fitness_${kind==='schedule'?'作息表':'食谱'}_${C.dateKey()}.png`;if(exportUrl)URL.revokeObjectURL(exportUrl);exportUrl=URL.createObjectURL(blob);dialog('宽版'+(kind==='schedule'?'作息表':'食谱'),`<p class="muted smalltext">1440px 宽、双栏布局。可下载、分享，或长按图片保存。${kind==='diet'?'食谱只包含今日选用的方案。':''}</p><img class="export-image" src="${exportUrl}" alt="${kind==='schedule'?'作息表':'食谱'}预览"><div class="actions">${btn('download-image','下载 PNG',{},'primary')}${btn('share-image','系统分享')}</div>`);}
+async function exportImage(kind){const sections=exportSections(kind),width=1440,colWidth=648,pad=54,gap=36,ctx=document.createElement('canvas').getContext('2d');ctx.font='30px -apple-system, BlinkMacSystemFont, sans-serif';const wrap=(s,w,font=30)=>{ctx.font=`${font}px -apple-system, BlinkMacSystemFont, sans-serif`;const lines=[];for(const para of String(s).split('\n')){let line='';for(const ch of para){if(ctx.measureText(line+ch).width>w&&line){lines.push(line);line=ch;}else line+=ch;}lines.push(line);}return lines;};const blocks=sections.map(s=>({...s,wrapped:s.lines.flatMap(l=>wrap(l,colWidth-56)),height:0}));blocks.forEach(b=>b.height=95+b.wrapped.length*44);const rows=[];for(let i=0;i<blocks.length;i+=2)rows.push(Math.max(blocks[i].height,blocks[i+1]?.height||0));const note=kind==='diet'?fatAllocationText(state.dietType)+'\n'+C.FAT_REMINDER+' '+C.FAT_REMINDER_NOTE:state.schedule.notes||'七天独立安排 · 具体时间按实际调整';const noteLines=wrap(note,width-pad*2-44,27),height=244+rows.reduce((a,b)=>a+b+gap,0)+noteLines.length*40+110;if(height>10000)return toast('内容过多，图片会太大。请减少备注或使用应用查看。');const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const c=canvas.getContext('2d');c.fillStyle='#f9faf7';c.fillRect(0,0,width,height);c.fillStyle='#edf5ef';c.fillRect(0,0,width,188);c.fillStyle='#52615b';c.font='24px sans-serif';const g=C.calcGoals(state)?.[state.dietType];c.fillText(kind==='diet'?'Fitness   /   '+(g?`${g.calories} kcal   ·   碳水 ${g.carbs} g   ·   蛋白质 ${g.protein} g   ·   `:'')+`脂肪 ${C.DAILY_FAT} g / 天`:'Fitness   /   我的健身计划',pad,54);c.fillStyle='#293732';c.font='bold 50px sans-serif';c.fillText(kind==='schedule'?'一周作息表':(state.dietType==='train'?'训练日':'休息日')+'食谱',pad,122);c.font='24px sans-serif';c.fillText(C.dateKey(),width-210,122);let y=224;for(let i=0;i<blocks.length;i+=2){const h=rows[i/2];for(let j=0;j<2;j++){const b=blocks[i+j];if(!b)continue;const x=pad+j*(colWidth+gap);c.fillStyle='white';c.fillRect(x,y,colWidth,h);c.fillStyle='#2e6353';c.font='bold 34px sans-serif';c.fillText(b.title,x+28,y+51);c.font='30px sans-serif';c.fillStyle='#324e40';b.wrapped.forEach((l,k)=>c.fillText(l,x+28,y+100+k*44));}y+=h+gap;}c.fillStyle='#324e40';c.font='27px sans-serif';noteLines.forEach((l,i)=>c.fillText(l,pad,y+32+i*40));const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('图片生成失败');exportBlob=blob;exportName=`Fitness_${kind==='schedule'?'作息表':'食谱'}_${C.dateKey()}.png`;if(exportUrl)URL.revokeObjectURL(exportUrl);exportUrl=URL.createObjectURL(blob);dialog('宽版'+(kind==='schedule'?'作息表':'食谱'),`<p class="muted smalltext">1440px 宽、双栏布局。可下载、分享，或长按图片保存。${kind==='diet'?'食谱只包含今日选用的方案。':''}</p><img class="export-image" src="${exportUrl}" alt="${kind==='schedule'?'作息表':'食谱'}预览"><div class="actions">${btn('download-image','下载 PNG',{},'primary')}${btn('share-image','系统分享')}</div>`);}
 function offlineLabel(){
  if(offlineReady)return '已缓存核心文件';
  if(swFailure)return '离线缓存未就绪，请联网后重试';

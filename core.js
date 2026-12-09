@@ -7,7 +7,9 @@ const mealsFor=type=>type==='rest'?MAIN_MEALS:MEALS;
 const MEAL_FAT = Object.freeze({breakfast: 20, lunch: 20, dinner: 20, preworkout: 0});
 const DAILY_FAT = MEALS.reduce((total, meal) => total + MEAL_FAT[meal], 0);
 const FAT_KCAL = DAILY_FAT * 9;
-const FAT_REMINDER='如果早餐既没吃蛋黄也没喝牛奶，或午餐、晚餐都只吃少油或无油的菜（如少油的卤肉、炖肉、清炒菜、清炖菜、轻食或水煮菜），当天请补吃 30 g 坚果、3 个全蛋或 1 盒全脂牛奶，三选一。';
+const FAT_REMINDER_CONDITION='如果早餐既没吃蛋黄也没喝牛奶，或午餐、晚餐都只吃少油或无油的菜（如少油的卤肉、炖肉、清炒菜、清炖菜、轻食或水煮菜）';
+const FAT_REMINDER_OPTIONS=['30 g 坚果','3 个全蛋','1 盒全脂牛奶'];
+const FAT_REMINDER=FAT_REMINDER_CONDITION+'，当天请补吃 '+FAT_REMINDER_OPTIONS.slice(0,2).join('、')+'或 '+FAT_REMINDER_OPTIONS[2]+'，三选一。';
 const FAT_REMINDER_NOTE='可以随早餐、午餐或晚餐吃，按实际份量计入当天的脂肪摄入。';
 const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -158,5 +160,5 @@ function importBackup(input){if(!record(input)||input.schemaVersion!==1||!record
 function backup(s){return {app:'fitness-mobile',schemaVersion:1,exportedAt:new Date().toISOString(),data:normalize(s)};}
 function startSession(day){if(!day.exercises.length||day.exercises.some(e=>!e.name.trim()))throw Error('请先填写至少一个动作名称');return {id:uid(),dayId:day.id,name:day.name,parts:day.parts,startedAt:new Date().toISOString(),endedAt:null,notes:'',planNotes:day.notes,exercises:day.exercises.map(e=>({...copy(e),setsLog:Array.from({length:e.sets},()=>({reps:e.reps,weight:e.weight,done:false}))}))};}
 function sessionStats(a){let done=0,total=0,volumeKg=0,volumeLb=0;for(const e of a.exercises)for(const s of e.setsLog){total++;if(s.done){done++;const reps=Number(s.reps),weight=Number(s.weight);if(Number.isFinite(reps)&&Number.isFinite(weight)&&reps>0&&weight>=0){if(e.unit==='kg')volumeKg+=reps*weight;if(e.unit==='lb')volumeLb+=reps*weight;}}}return {done,total,volumeKg,volumeLb};}
-return {DAYS,DAY_NAMES,MEALS,MEAL_NAMES,mealsFor,FAT_REMINDER,FAT_REMINDER_NOTE,DAILY_FAT,FAT_KCAL,MEAL_FAT,refreshGoals,uid,copy,num,txt,dateKey,dayKey,dateValid,addDays,dateDiff,timeMinutes,eventMinutes,sortedEvents,scheduleStatus,searchFoods,reorderOption,defaults,normalize,validateFullState,normalizeFood,normalizeExercise,calcDetails,calcGoals,weightGoal,mealTarget,foods,food,eligible,optionResult,importBackup,backup,startSession,sessionStats};
+return {DAYS,DAY_NAMES,MEALS,MEAL_NAMES,mealsFor,FAT_REMINDER,FAT_REMINDER_CONDITION,FAT_REMINDER_OPTIONS,FAT_REMINDER_NOTE,DAILY_FAT,FAT_KCAL,MEAL_FAT,refreshGoals,uid,copy,num,txt,dateKey,dayKey,dateValid,addDays,dateDiff,timeMinutes,eventMinutes,sortedEvents,scheduleStatus,searchFoods,reorderOption,defaults,normalize,validateFullState,normalizeFood,normalizeExercise,calcDetails,calcGoals,weightGoal,mealTarget,foods,food,eligible,optionResult,importBackup,backup,startSession,sessionStats};
 });

@@ -1,6 +1,6 @@
 'use strict';
 // 每次发布修改 VERSION；新缓存完整就绪后，才提示用户更新。
-const VERSION='3.4.0';
+const VERSION='3.5.0';
 const PREFIX='ranke-shell-'+encodeURIComponent(self.registration.scope)+'-';
 const CACHE=PREFIX+VERSION;
 const FILES = [
