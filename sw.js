@@ -1,14 +1,14 @@
 'use strict';
 // 每次发布修改 VERSION；新缓存完整就绪后，才提示用户更新。
-const VERSION='3.5.0';
+const VERSION='3.5.1';
 const PREFIX='ranke-shell-'+encodeURIComponent(self.registration.scope)+'-';
 const CACHE=PREFIX+VERSION;
 const FILES = [
   './', './index.html', './styles.css', './foods.js', './core.js', './app.js',
   './manifest.webmanifest',
-  './icons/mint32/fitness.svg', './icons/mint32/favicon-32.png',
-  './icons/mint32/icon-192.png', './icons/mint32/icon-512.png',
-  './icons/mint32/maskable-512.png', './icons/mint32/touch-180.png',
+  './fitness.svg', './favicon-32.png',
+  './icon-192.png', './icon-512.png',
+  './maskable-512.png', 
   './apple-touch-icon.png', './favicon.ico',
 ];
 const URLS=FILES.map(p=>new URL(p,self.registration.scope).href);

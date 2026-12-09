@@ -53,8 +53,8 @@ function editSplits(){
 }
 function sessionDate(s){const d=new Date(s);return Number.isFinite(d.getTime())?d.toLocaleDateString('zh-CN',{year:'numeric',month:'short',day:'numeric'}):'未知日期';}
 function fullDate(s){const d=new Date(s+'T12:00:00');return Number.isFinite(d.getTime())?d.toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric'}):'—';}
-const APP_VERSION='3.5.0';
-const LAUNCHER_ICON='./icons/mint32/touch-180.png';
+const APP_VERSION='3.5.1';
+const LAUNCHER_ICON='./apple-touch-icon.png';
 const icon=k=>`<svg class="ico" aria-hidden="true"><use href="#i-${k}"/></svg>`;
 const action=(a,key,label,d={},cls='')=>btn(a,icon(key)+label,d,cls);
 const textLink=(a,label,d={})=>btn(a,label+icon('right'),d,'text-link');
@@ -615,7 +615,7 @@ async function initOffline(){
   const has=await caches.has(key);
   if(has){
    const cache=await caches.open(key);
-   const paths=['./index.html','./core.js','./app.js','./styles.css','./foods.js','./manifest.webmanifest','./icons/mint32/fitness.svg',LAUNCHER_ICON];
+   const paths=['./index.html','./core.js','./app.js','./styles.css','./foods.js','./manifest.webmanifest','./fitness.svg',LAUNCHER_ICON];
    offlineReady=(await Promise.all(paths.map(path=>cache.match(new URL(path,reg.scope).href)))).every(Boolean);
   }
   swFailure=!offlineReady;updateStatus();showNewVersion(reg);
