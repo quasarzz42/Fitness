@@ -1,0 +1,37 @@
+{
+  "id": "./",
+  "name": "Fitness",
+  "short_name": "Fitness",
+  "lang": "zh-CN",
+  "start_url": "./index.html#today",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8faf6",
+  "theme_color": "#f8faf6",
+  "icons": [
+    {
+      "src": "./icons/mint32/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/mint32/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/mint32/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "description": "记录四分化训练、安排每日食谱与作息。",
+  "categories": [
+    "health",
+    "fitness",
+    "lifestyle"
+  ]
+}
